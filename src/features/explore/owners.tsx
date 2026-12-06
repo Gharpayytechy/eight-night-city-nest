@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { ArrowRight, ArrowLeft, Building2, BedDouble, Hotel, Home, Briefcase, Users, GraduationCap, Wallet, Clock, BadgeIndianRupee, Search, MessageCircle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { inventory } from './inventory';
-import { PropertyPhoto } from './shared';
+import { inventory, type Stay } from './inventory';
 import { buildOwnerWhatsAppUrl, grossRevenue, ownerEntryPoints, ownerOffer, ownerPropertyTypes, ownerStepError, pricingBasis, type OwnerEnquiry, type PricingMode } from './owners-model';
 import { checklists, lifecycle, onboarding, ownerFaqs, responsibilities } from './owners-content';
 
@@ -12,17 +12,18 @@ const nav = [['benefits','Benefits'],['calculator','Calculator'],['onboarding','
 const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
-export function OwnersPage() {
+export function OwnersPage({ initialContext = '', backTo = 'home' }: { initialContext?: string; backTo?: 'home' | 'companies' } = {}) {
   const photo = inventory.find(s => s.kind === 'property' && s.images.length);
-  const [enq, setEnq] = useState<OwnerEnquiry>({ mode: 'pg' });
+  const [enq, setEnq] = useState<OwnerEnquiry>(() => ({ mode: 'pg', ...(initialContext ? { context: initialContext } : {}) }));
   const start = (context: string) => { setEnq(e => ({ ...e, context })); go('enquire'); };
   return <div className="owners-page">
+    <div className="page-width owners-back">{backTo === 'companies' ? <Link to="/companies"><ArrowLeft />Back to For companies</Link> : <Link to="/"><ArrowLeft />Back to stays</Link>}</div>
     <section className="page-width owners-hero">
-      <div><span className="eyebrow">GHARPAYY XPLORE · SUPER OWNERS</span><h1>Your space. More possibilities.</h1><p className="muted-copy">List vacant beds, rooms and furnished flats for {ownerOffer.stayRange} stays with guests who are moving to Bengaluru.</p>
+      <div><span className="eyebrow">GHARPAYY XPLORE · SUPER OWNERS</span><h1>Your space. More possibilities.</h1><p className="muted-copy">List vacant beds, rooms and furnished flats for stays of {ownerOffer.stayRange} with guests who are moving to Bengaluru.</p>
         <div className="owners-hero-actions"><Button size="lg" onClick={() => go('enquire')}>Become a Super Owner <ArrowRight /></Button><Button size="lg" variant="outline" asChild><a href={buildOwnerWhatsAppUrl({})} target="_blank" rel="noopener noreferrer"><MessageCircle />Skip to WhatsApp</a></Button></div></div>
-      {photo && <figure className="owners-hero-photo"><PropertyPhoto stay={photo} loading="eager" /><figcaption className="fine-print">{photo.name}, {photo.locality} · photo published by Gharpayy</figcaption></figure>}
+      {photo && <HeroPhoto stay={photo} />}
     </section>
-    <ul className="page-width owners-offer" aria-label="Super Owner offer"><li><BadgeIndianRupee />{ownerOffer.feeWaiver}</li><li><Wallet />{ownerOffer.payouts}</li><li><Clock />{ownerOffer.confirmation}</li><li><BedDouble />{ownerOffer.stayRange} stays</li></ul>
+    <ul className="page-width owners-offer" aria-label="Super Owner offer"><li><BadgeIndianRupee />{ownerOffer.feeWaiver}</li><li><Wallet />{ownerOffer.payouts}</li><li><Clock />{ownerOffer.confirmation}</li><li><BedDouble />Stays of {ownerOffer.stayRange}</li></ul>
     <nav className="owners-anchors" aria-label="On this page"><div className="page-width">{nav.map(([id, l]) => <a key={id} href={`#${id}`} onClick={e => { e.preventDefault(); go(id); }}>{l}</a>)}</div></nav>
 
     <section id="benefits" className="page-width owners-section"><span className="eyebrow">WHY XPLORE</span><h2>More from the space you already have.</h2>
@@ -54,8 +55,18 @@ export function OwnersPage() {
     <Enquiry enq={enq} setEnq={setEnq} />
 
     <section className="page-width owners-final"><h2>Ready to open your doors?</h2><p>{ownerOffer.feeWaiver}. {ownerOffer.payouts}.</p><Button size="lg" onClick={() => go('enquire')}>Start my enquiry <ArrowRight /></Button></section>
-    <div className="owners-sticky"><Button className="w-full" onClick={() => go('enquire')}>Become a Super Owner <ArrowRight /></Button></div>
+    <div className="owners-sticky"><Button className="w-full" size="lg" onClick={() => go('enquire')}>Become a Super Owner <ArrowRight /></Button></div>
   </div>;
+}
+
+/** Official photo of the named property only; the whole figure is dropped if it cannot load, so no caption is left without its photo. */
+function HeroPhoto({ stay }: { stay: Stay }) {
+  const [failed, setFailed] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => { const img = ref.current; if (img && img.complete && img.naturalWidth === 0) setFailed(true); }, []);
+  const photo = stay.images[0];
+  if (!photo || failed) return null;
+  return <figure className="owners-hero-photo"><img ref={ref} src={photo.url} alt={`${stay.name} — photo published by Gharpayy`} loading="eager" fetchPriority="high" onError={() => setFailed(true)} /><figcaption className="fine-print">{stay.name}, {stay.locality} · photo published by Gharpayy</figcaption></figure>;
 }
 
 function Calculator() {
@@ -84,7 +95,7 @@ function Faq() {
   return <section id="faq" className="page-width owners-section"><span className="eyebrow">{ownerFaqs.length} QUESTIONS</span><h2>Owner FAQ.</h2>
     <label className="owners-search"><Search aria-hidden="true" /><span className="sr-only">Search questions</span><Input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search fees, check-in, damage…" /></label>
     <p className="fine-print" role="status">{list.length} of {ownerFaqs.length} questions</p>
-    {list.length ? <Accordion type="multiple">{list.map(f => <AccordionItem key={f.q} value={f.q}><AccordionTrigger><span><small className="eyebrow">{f.cat}</small><br />{f.q}</span></AccordionTrigger><AccordionContent>{f.a}</AccordionContent></AccordionItem>)}</Accordion> : <p>No matching questions. Ask us on WhatsApp.</p>}</section>;
+    {list.length ? <Accordion type="multiple" className="owners-faq">{list.map(f => <AccordionItem key={f.q} value={f.q}><AccordionTrigger className="owners-faq-q"><span><small className="eyebrow">{f.cat}</small><br />{f.q}</span></AccordionTrigger><AccordionContent className="owners-faq-a">{f.a}</AccordionContent></AccordionItem>)}</Accordion> : <p>No matching questions. Ask us on WhatsApp.</p>}</section>;
 }
 
 const steps = ['Property type', 'Location', 'Inventory', 'Nightly price', 'Contact'];
@@ -102,7 +113,7 @@ function Enquiry({ enq, setEnq }: { enq: OwnerEnquiry; setEnq: (f: (e: OwnerEnqu
       {step === 3 && <label className="field-label">Expected nightly price, optional (₹ {pricingBasis[enq.mode || 'pg']})<Input autoFocus type="number" min="1" value={enq.nightlyPrice ?? ''} onChange={e => set({ nightlyPrice: e.target.value })} /><span className="fine-print">A suggestion only; final price agreed in writing.</span></label>}
       {step === 4 && <><label className="field-label">Your name, optional<Input autoFocus value={enq.name ?? ''} onChange={e => set({ name: e.target.value })} /></label><label className="field-label">Preferred contact time, optional<Input value={enq.contactPreference ?? ''} onChange={e => set({ contactPreference: e.target.value })} placeholder="e.g. weekday evenings" /></label><label className="field-label">Notes, optional<Input value={enq.notes ?? ''} onChange={e => set({ notes: e.target.value })} /></label><p className="fine-print">Nothing is saved or sent from this page. WhatsApp opens with your message; you choose whether to send it.</p></>}
       {err && <p role="alert" className="validation-error">{err}</p>}
-      <div className="owners-step-actions">{step > 0 && <Button variant="outline" onClick={() => { setErr(''); setStep(s => s - 1); }}><ArrowLeft />Back</Button>}{step < 4 ? <Button onClick={next}>Continue <ArrowRight /></Button> : <Button asChild disabled={!valid}><a href={buildOwnerWhatsAppUrl(enq)} target="_blank" rel="noopener noreferrer">Open WhatsApp <ArrowRight /></a></Button>}</div>
-      <Button variant="link" asChild className="mt-2"><a href={buildOwnerWhatsAppUrl(enq)} target="_blank" rel="noopener noreferrer">Skip the steps and chat on WhatsApp</a></Button>
+      <div className="owners-step-actions">{step > 0 && <Button variant="outline" onClick={() => { setErr(''); setStep(s => s - 1); }}><ArrowLeft />Back</Button>}{step < 4 ? <Button onClick={next}>Continue <ArrowRight /></Button> : <Button asChild><a href={buildOwnerWhatsAppUrl(enq)} target="_blank" rel="noopener noreferrer" aria-disabled={!valid} onClick={e => { if (!valid) { e.preventDefault(); setErr('Complete the earlier steps before opening WhatsApp.'); } }}>Open WhatsApp <ArrowRight /></a></Button>}</div>
+      <Button variant="link" asChild className="owners-skip"><a href={buildOwnerWhatsAppUrl(enq)} target="_blank" rel="noopener noreferrer">Skip the steps and chat on WhatsApp</a></Button>
     </div></section>;
 }

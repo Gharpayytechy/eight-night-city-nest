@@ -3,7 +3,7 @@ import { dateError, filterStays, inventory, availabilityFor, quoteFor, monthlyPg
 const TODAY = '2026-12-04';
 function firstStay() { const stay = inventory[0]; if (!stay) throw new Error('Catalogue is empty'); return stay; }
 describe('request duration rules', () => {
- it('keeps the five-night minimum', () => { expect(stayConfig.minimumNights).toBe(5); expect(dateError('2027-01-05','2027-01-09',5,TODAY)).toBe('Extended stays start at 5 nights. Add 1 more nights.'); expect(dateError('2027-01-05','2027-01-10',5,TODAY)).toBe(''); });
+ it('keeps the three-night minimum and 28-night maximum', () => { expect(stayConfig.minimumNights).toBe(3); expect(stayConfig.maximumNights).toBe(28); expect(dateError('2027-01-05','2027-01-07',undefined,TODAY)).toBe('Extended stays start at 3 nights. Add 1 more nights.'); expect(dateError('2027-01-05','2027-01-08',undefined,TODAY)).toBe(''); expect(dateError('2027-01-05','2027-02-02',undefined,TODAY)).toBe(''); expect(dateError('2027-01-05','2027-02-03',undefined,TODAY)).toBe('Extended stays run to 28 nights. 29 nights is too long.'); });
  it('requires valid future dates in chronological order', () => { expect(dateError('2026-12-01','2026-12-20',8,TODAY)).toBe('Check-in cannot be in the past.'); expect(dateError('2027-01-05','',8,TODAY)).toBe('Choose both check-in and check-out dates.'); expect(dateError('2027-13-45','2027-01-13',8,TODAY)).toBe('Enter valid dates.'); expect(dateError('2027-01-13','2027-01-05',8,TODAY)).toBe('Check-out must be after check-in.'); expect(nights('2027-01-05','2027-01-13')).toBe(8); });
 });
 describe('sourced catalogue truthfulness', () => {
@@ -15,7 +15,7 @@ describe('sourced catalogue truthfulness', () => {
 });
 describe('search and unsent plans', () => {
  it('filters locality while treating guest count and amenities as unconfirmed requests', () => { const results=filterStays({...searchDefaults,q:'Bellandur',guests:6,amenities:'Kitchen,WiFi'}); expect(results).toHaveLength(6); expect(results.every(s=>s.locality==='Bellandur')).toBe(true); });
- it('rejects dates below the planning minimum', () => { expect(filterStays({...searchDefaults,from:'2027-01-05',to:'2027-01-08'})).toEqual([]); });
+ it('rejects dates below the planning minimum', () => { expect(filterStays({...searchDefaults,from:'2027-01-05',to:'2027-01-07'})).toEqual([]); expect(filterStays({...searchDefaults,from:'2027-01-05',to:'2027-01-08'}).length).toBeGreaterThan(0); expect(filterStays({...searchDefaults,from:'2027-01-05',to:'2027-02-03'})).toEqual([]); });
  it('retains valid route preferences and safe defaults', () => { expect(validateSearch({guests:'abc',max:'nope'})).toEqual(searchDefaults); expect(validateSearch({q:'Whitefield',guests:'3'}).guests).toBe(3); });
  it('creates only an unsent local plan', () => { const d=createDraft(firstStay().id,{...searchDefaults,from:'2027-01-05',to:'2027-01-19'},'Stay request','Employer sponsored'); expect(d.status).toBe('Request not sent'); expect(d.funding).toBe('Employer sponsored'); });
  it('uses official customer-initiated contact destinations', () => { const link=new URL(contactLink(firstStay(),searchDefaults)); expect(link.origin+link.pathname).toBe('https://wa.me/918307396042');  expect(link.searchParams.get('text')).toContain('Bellavent Coed'); expect(officialBookingUrl).toBe('https://cal.com/gharpayy.com/stay'); });

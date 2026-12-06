@@ -55,3 +55,8 @@ use the editor.
 - Budget preferences live in `budget.ts` (bands lower-inclusive/upper-exclusive, open final band, basis per unit vs group); they are request text only, never quotes or filters, and legacy `budget` keeps its total-INR meaning.
 - Amenity/deposit options live in `amenities.ts` as customer preferences only; never render them as property inclusions or derive deposit amounts. Keeps verified facts separate from wishes.
 - Requirement messages use `buildRequirementUrl`; only whitelisted UTM keys are appended and form data never enters the page URL.
+
+## Super Owners page
+- Keep owner offer wording and calculator/message rules in `owners-model.ts` and long copy (FAQs, checklists, onboarding) in `owners-content.ts`; the page only renders them, so approved commercial wording has one source.
+- Links may pre-select an owner entry point only through `ownerInterest`, re-checked in the route component because the root passes raw search through; this keeps URL text out of WhatsApp messages.
+- Night limits and quick presets come from `stayConfig` everywhere, admin duration checks included; admin package keys stay a separate pricing structure.

@@ -2,7 +2,7 @@ import { addDays, differenceInCalendarDays, format, isValid, parseISO, startOfDa
 import { propertyCatalogue } from './catalogue';
 import { budgetError, dailyBudgetText, readBudget } from './budget';
 
-export const stayConfig = { minimumNights: 3, maximumNights: 28, presets: [5, 7, 14, 21, 28] } as const;
+export const stayConfig = { minimumNights: 3, maximumNights: 28, presets: [3, 5, 7, 14, 21, 28] } as const;
 // Relocation defaults to fourteen nights; the general three-night minimum still applies.
 export const relocationProgrammeNights = 14;
 export const photos = [propertyCatalogue[0]?.images[0]?.url];

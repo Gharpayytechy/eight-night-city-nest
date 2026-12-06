@@ -231,7 +231,13 @@ describe("effective pricing, packages and conflicts", () => {
   });
   it("28 nights equals one month checkout", () =>
     expect(addNights("2026-12-05", 28)).toBe("2027-01-02"));
-  it.each([4, 29])("rejects %i-night pricing", (count) => {
+  it.each([3, 28])("accepts %i-night nightly pricing", (count) => {
+    const w = fixture();
+    expect(() =>
+      priceStay(w, first(w.units).id, today(), addNights(today(), count), 1, "Nightly"),
+    ).not.toThrow();
+  });
+  it.each([2, 29])("rejects %i-night pricing", (count) => {
     const w = fixture();
     expect(() =>
       priceStay(w, first(w.units).id, today(), addNights(today(), count), 1, "Nightly"),

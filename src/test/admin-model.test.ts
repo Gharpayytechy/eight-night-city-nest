@@ -23,8 +23,8 @@ describe('admin property CRUD',()=>{
  it('cannot archive a property with an active reservation',()=>{const w=confirmed();expect(()=>applyAction(w,{type:'archive',collection:'properties',id:first(w.properties).id})).toThrow('Resolve active');});
 });
 describe('admin inventory and duration gates',()=>{
- it.each([4,29])('rejects %i-night reservations',count=>{const w=fixture();expect(availabilityError(w,first(w.units).id,today(),addNights(today(),count),1)).not.toBe('');});
- it.each([5,28])('accepts %i whole nights when each date is confirmed',count=>{const w=fixture();expect(availabilityError(w,first(w.units).id,today(),addNights(today(),count),1)).toBe('');});
+ it.each([2,29])('rejects %i-night reservations',count=>{const w=fixture();expect(availabilityError(w,first(w.units).id,today(),addNights(today(),count),1)).not.toBe('');});
+ it.each([3,28])('accepts %i whole nights when each date is confirmed',count=>{const w=fixture();expect(availabilityError(w,first(w.units).id,today(),addNights(today(),count),1)).toBe('');});
  it('unknown cells never imply availability',()=>{const w=fixture();w.cells=[];expect(availabilityError(w,first(w.units).id,today(),addNights(today(),5),1)).toContain('Inventory unknown');});
  it('blackouts require reasons and prevent reservation',()=>{let w=fixture();const unit=first(w.units);expect(()=>applyAction(w,{type:'cells',unitId:unit.id,from:today(),to:addNights(today(),1),state:'Blocked',quantity:0,reason:''})).toThrow('reason');w=applyAction(w,{type:'cells',unitId:unit.id,from:today(),to:addNights(today(),1),state:'Blocked',quantity:0,reason:'Maintenance training'});expect(availabilityError(w,unit.id,today(),addNights(today(),5),1)).toContain('Blackout');});
  it('overlapping holds conflict and cannot be overwritten',()=>{const w=confirmed();const u=first(w.units);expect(availabilityError(w,u.id,today(),addNights(today(),5),1)).toContain('conflict');expect(()=>applyAction(w,{type:'cells',unitId:u.id,from:today(),to:addNights(today(),1),state:'Blocked',quantity:0,reason:'maintenance'})).toThrow('reserved inventory');});

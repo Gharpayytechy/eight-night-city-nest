@@ -32,8 +32,8 @@ describe('budget maths', () => {
 });
 describe('landing requirement validation', () => {
   it('accepts a complete core request', () => expect(requirementErrors(valid(), TODAY)).toEqual({}));
-  it.each([4, 29, 5.5])('rejects %s nights', n => expect(requirementErrors(valid({ nights: n }), TODAY)['nights']).toBeTruthy());
-  it.each([5, 28])('accepts %i nights', n => expect(requirementErrors(valid({ nights: n }), TODAY)).toEqual({}));
+  it.each([2, 29, 5.5])('rejects %s nights', n => expect(requirementErrors(valid({ nights: n }), TODAY)['nights']).toBeTruthy());
+  it.each([3, 28])('accepts %i nights', n => expect(requirementErrors(valid({ nights: n }), TODAY)).toEqual({}));
   it('requires dates unless flexible', () => { expect(requirementErrors(valid({ from: '' }), TODAY)['from']).toContain('flexible'); expect(requirementErrors(valid({ from: '', flexibleDates: true }), TODAY)).toEqual({}); });
   it('rejects past arrival', () => expect(requirementErrors(valid({ from: '2026-12-01' }), TODAY)['from']).toContain('past'));
   it('requires area, purpose, budget choice and stay type', () => expect(Object.keys(requirementErrors(blankRequirement(), TODAY)).sort()).toEqual(['area', 'budget', 'from', 'purpose', 'stay']));

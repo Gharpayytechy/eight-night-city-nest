@@ -12,6 +12,7 @@ import {
   addNights,
   dateError,
   nights,
+  stayConfig,
   canonicalListingUrl,
   cleanPropertyLink,
 } from "@/features/explore/inventory";
@@ -276,7 +277,7 @@ export function days(from: string, to: string): string[] {
   return Array.from({ length: nights(from, to) }, (_, i) => addNights(from, i));
 }
 export function durationError(from: string, to: string) {
-  return dateError(from, to, 5, today());
+  return dateError(from, to, stayConfig.minimumNights, today());
 }
 export function completeness(p: Property) {
   const fields = [

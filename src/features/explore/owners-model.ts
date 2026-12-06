@@ -21,6 +21,10 @@ export function grossRevenue({ rate, units, nights }: RevenueInput): number | nu
 export const ownerPropertyTypes = ['PG', 'Co-living', 'Furnished flat', 'Studio', 'Serviced apartment', 'Hotel'] as const;
 export const ownerEntryPoints = ['Vacant rooms', 'Multiple properties', 'Temporary availability', 'Hotel rooms', 'Furnished flats', 'Corporate guests', 'Existing Gharpayy partner', 'Improve occupancy'] as const;
 
+/** Only approved entry-point labels may arrive through a link, so URLs cannot inject message text. */
+export function ownerInterest(value: unknown): string {
+  return typeof value === 'string' && (ownerEntryPoints as readonly string[]).includes(value) ? value : '';
+}
 export interface OwnerEnquiry {
   propertyType?: string; location?: string; units?: number | string; mode?: PricingMode | ''; nightlyPrice?: number | string;
   name?: string; contactPreference?: string; context?: string; notes?: string;
